@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartQuiz — Interactive Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #18181b;
+            --card: #27272a;
+            --text: #f4f4f5;
+            --muted: #a1a1aa;
+            --primary: #8b5cf6;
+            --green: #22c55e;
+            --red: #ef4444;
+            --font: 'Space Grotesk', sans-serif
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            position: relative;
+            overflow: hidden
+        }
+
+        .progress-bar {
+            height: 6px;
+            width: 100%;
+            background: #3f3f46;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            overflow: hidden
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: 1s linear
+        }
+
+        h1 {
+            margin-bottom: 1rem;
+            font-size: 2rem;
+            background: linear-gradient(to right, #8b5cf6, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent
+        }
+
+        .question {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            min-height: 3em;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .options {
+            display: grid;
+            gap: 1rem
+        }
+
+        .option {
+            padding: 1rem;
+            background: #3f3f46;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left
+        }
+
+        .option:hover {
+            background: #52525b;
+            transform: translateY(-2px)
+        }
+
+        .option.selected {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.2)
+        }
+
+        .option.correct {
+            border-color: var(--green);
+            background: rgba(34, 197, 94, 0.2)
+        }
+
+        .option.wrong {
+            border-color: var(--red);
+            background: rgba(239, 68, 68, 0.2)
+        }
+
+        .footer {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--muted)
+        }
+
+        .timer {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            color: var(--text)
+        }
+
+        .btn {
+            padding: 0.8rem 2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.2s
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px)
+        }
+
+        .hide {
+            display: none
+        }
+
+        .result-score {
+            font-size: 4rem;
+            font-weight: 700;
+            margin: 1rem 0;
+            color: var(--primary)
+        }
+
+        .result-msg {
+            font-size: 1.2rem;
+            color: var(--muted);
+            margin-bottom: 2rem
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        .animate {
+            animation: popIn 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28)
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container animate" id="start-screen">
+        <h1>🧠 Tech Trivia</h1>
+        <p style="color:var(--muted);margin-bottom:2rem">Test your knowledge with 10 questions about computer science,
+            coding, and technology.</p>
+        <button class="btn" onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div class="container hide" id="quiz-screen">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+        <div class="question" id="question"></div>
+        <div class="options" id="options"></div>
+        <div class="footer">
+            <span>Question <span id="q-num">1</span>/10</span>
+            <span class="timer">⏳ <span id="timer">15</span>s</span>
+        </div>
+    </div>
+
+    <div class="container hide" id="result-screen">
+        <h1>Quiz Complete!</h1>
+        <div class="result-score" id="score">0/10</div>
+        <p class="result-msg" id="msg">Keep practicing!</p>
+        <button class="btn" onclick="restart()">Play Again</button>
+    </div>
+
+    <script>
+        const questions = [
+            { q: 'What does HTML stand for?', o: ['Hyper Text Markup Language', 'High Tech Modern Language', 'Hyper Transfer Mark Link', 'Home Tool Markup Language'], a: 0 },
+            { q: 'Which language runs in a web browser?', o: ['Java', 'C++', 'Python', 'JavaScript'], a: 3 },
+            { q: 'What does CSS stand for?', o: ['Colorful Style Sheets', 'Cascading Style Sheets', 'Computer Style Sheets', 'Creative Style Sheets'], a: 1 },
+            { q: 'What year was JavaScript launched?', o: ['1996', '1995', '1994', 'None of the above'], a: 1 },
+            { q: 'Which is not a programming language?', o: ['TypeScript', 'Python', 'Anaconda', 'Java'], a: 2 },
+            { q: 'What does SQL stand for?', o: ['Structured Query Language', 'Strong Question Language', 'Structured Question Language', 'Standard Query Language'], a: 0 },
+            { q: 'Inside which HTML element do we put JavaScript?', o: ['<js>', '<scripting>', '<script>', '<javascript>'], a: 2 },
+            { q: 'How do you write "Hello World" in an alert box?', o: ['msgBox("Hello World")', 'alertBox("Hello World")', 'msg("Hello World")', 'alert("Hello World")'], a: 3 },
+            { q: 'Which symbol is used for comments in Python?', o: ['//', '/*', '<!--' ,'#'] ,a : 3},
+            { q: 'Which company developed React.js?', o: ['Google', 'Facebook (Meta)', 'Microsoft', 'Twitter'], a: 1 },
+        ];
+
+        let current = 0;
+        let score = 0;
+        let timeLeft = 15;
+        let timerId;
+        const els = {
+            start: document.getElementById('start-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            result: document.getElementById('result-screen'),
+            q: document.getElementById('question'),
+            opts: document.getElementById('options'),
+            timer: document.getElementById('timer'),
+            progress: document.getElementById('progress'),
+            qNum: document.getElementById('q-num'),
+            score: document.getElementById('score'),
+            msg: document.getElementById('msg')
+        };
+
+        function startQuiz() {
+            els.start.classList.add('hide');
+            els.quiz.classList.remove('hide');
+            els.quiz.classList.add('animate');
+            current = 0; score = 0;
+            loadQ();
+        }
+
+        function loadQ() {
+            if (current >= questions.length) return endQuiz();
+            const q = questions[current];
+            els.q.textContent = q.q;
+            els.opts.innerHTML = '';
+            els.qNum.textContent = current + 1;
+
+            q.o.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = opt;
+                btn.onclick = () => select(i);
+                els.opts.appendChild(btn);
+            });
+
+            timeLeft = 15;
+            els.timer.textContent = timeLeft;
+            els.progress.style.width = '100%';
+
+            clearInterval(timerId);
+            timerId = setInterval(() => {
+                timeLeft--;
+                els.timer.textContent = timeLeft;
+                els.progress.style.width = (timeLeft / 15) * 100 + '%';
+                if (timeLeft <= 0) select(-1);
+            }, 1000);
+        }
+
+        function select(idx) {
+            clearInterval(timerId);
+            const correct = questions[current].a;
+            const opts = els.opts.children;
+
+            if (idx === correct) {
+                opts[idx].classList.add('correct');
+                score++;
+            } else if (idx !== -1) {
+                opts[idx].classList.add('wrong');
+            }
+            opts[correct].classList.add('correct'); // Show correct answer
+
+            Array.from(opts).forEach(o => o.onclick = null); // Disable clicks
+
+            setTimeout(() => {
+                current++;
+                loadQ();
+            }, 1500);
+        }
+
+        function endQuiz() {
+            els.quiz.classList.add('hide');
+            els.result.classList.remove('hide');
+            els.result.classList.add('animate');
+            els.score.textContent = `${score}/${questions.length}`;
+
+            if (score === 10) els.msg.textContent = "🏆 Perfect Score! You're a Genius!";
+            else if (score >= 7) els.msg.textContent = "👏 Great Job! Almost perfect.";
+            else if (score >= 5) els.msg.textContent = "👍 Good effort! Keep learning.";
+            else els.msg.textContent = "📚 Time to hit the books!";
+        }
+
+        function restart() {
+            els.result.classList.add('hide');
+            startQuiz();
+        }
+    </script>
+</body>
+
+</html>
